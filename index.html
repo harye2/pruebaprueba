@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trials of Mastery — 8 MAT Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #090f12;
+    --panel: #0d1a1f;
+    --border: #1a3a45;
+    --accent: #00e5ff;
+    --accent2: #00ff9d;
+    --gold: #ffd700;
+    --warn: #ff6b35;
+    --danger: #ff2d55;
+    --text: #c8e6f0;
+    --muted: #4a7a8a;
+    --low: #ff2d55;
+    --basic: #ff9f1c;
+    --high: #00e5ff;
+    --superior: #00ff9d;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: auto;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse at 10% 20%, rgba(0,229,255,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 80%, rgba(0,255,157,0.03) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .header {
+    position: relative;
+    z-index: 1;
+    padding: 28px 36px 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,229,255,0.05) 0%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-left h1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(0,229,255,0.5);
+  }
+
+  .header-left p {
+    font-size: 0.95rem;
+    color: var(--muted);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .period-selector {
+    display: flex;
+    gap: 6px;
+  }
+
+  .period-btn {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .period-btn:hover, .period-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    box-shadow: 0 0 10px rgba(0,229,255,0.15);
+  }
+
+  .refresh-btn {
+    background: rgba(0,229,255,0.1);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .refresh-btn:hover {
+    background: rgba(0,229,255,0.2);
+    box-shadow: 0 0 15px rgba(0,229,255,0.3);
+  }
+
+  .status-bar {
+    position: relative;
+    z-index: 1;
+    padding: 10px 36px;
+    background: rgba(0,229,255,0.03);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .status-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .status-item span {
+    color: var(--accent2);
+  }
+
+  .current-season-badge {
+    background: rgba(0,255,157,0.1);
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 5px rgba(0,255,157,0.3); }
+    50% { box-shadow: 0 0 15px rgba(0,255,157,0.6); }
+  }
+
+  .loading-screen {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px 20px;
+    gap: 16px;
+  }
+
+  .loading-bar {
+    width: 200px;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .loading-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    animation: loading 1.5s ease-in-out infinite;
+  }
+
+  @keyframes loading {
+    0% { width: 0%; margin-left: 0; }
+    50% { width: 70%; margin-left: 15%; }
+    100% { width: 0%; margin-left: 100%; }
+  }
+
+  .loading-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+
+  .main-content {
+    position: relative;
+    z-index: 1;
+    padding: 24px 36px;
+  }
+
+  /* Season tabs */
+  .season-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+    flex-wrap: wrap;
+  }
+
+  .season-tab {
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: none;
+    color: var(--muted);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    border-radius: 6px 6px 0 0;
+    position: relative;
+    top: 1px;
+  }
+
+  .season-tab:hover {
+    color: var(--text);
+    background: rgba(255,255,255,0.03);
+  }
+
+  .season-tab.active {
+    color: var(--accent);
+    border-color: var(--border);
+    border-bottom-color: var(--bg);
+    background: var(--bg);
+  }
+
+  .season-tab.future {
+    color: #2a4a55;
+    cursor: default;
+  }
+
+  .season-tab .season-dates {
+    display: block;
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .season-tab.active .season-dates { color: rgba(0,229,255,0.6); }
+
+  /* Table */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    min-width: 700px;
+  }
+
+  thead tr {
+    background: rgba(0,229,255,0.06);
+    border-bottom: 2px solid var(--border);
+  }
+
+  thead th {
+    padding: 12px 14px;
+    text-align: left;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--accent);
+    letter-spacing: 1.5px;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+
+  thead th.session-header {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.62rem;
+  }
+
+  thead th.session-header.today-col {
+    color: var(--accent2);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(26,58,69,0.5);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover {
+    background: rgba(0,229,255,0.03);
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 10px 14px;
+    vertical-align: middle;
+  }
+
+  .student-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    width: 32px;
+  }
+
+  .student-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text);
+    white-space: nowrap;
+    min-width: 160px;
+  }
+
+  .session-cell {
+    text-align: center;
+    min-width: 75px;
+  }
+
+  .played {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .played .check { color: var(--accent2); font-size: 0.85rem; }
+  .played .pts {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent2);
+    background: rgba(0,255,157,0.08);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .not-played {
+    color: #2a3a45;
+    font-size: 1rem;
+  }
+
+  .future-session {
+    color: #1a2a35;
+    font-size: 0.7rem;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* Grade cells */
+  .grade-cell {
+    text-align: center;
+    min-width: 80px;
+  }
+
+  .grade-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 5px;
+    letter-spacing: 1px;
+  }
+
+  .grade-low { background: rgba(255,45,85,0.15); color: var(--low); border: 1px solid rgba(255,45,85,0.3); }
+  .grade-basic { background: rgba(255,159,28,0.15); color: var(--basic); border: 1px solid rgba(255,159,28,0.3); }
+  .grade-high { background: rgba(0,229,255,0.12); color: var(--high); border: 1px solid rgba(0,229,255,0.25); }
+  .grade-superior { background: rgba(0,255,157,0.12); color: var(--superior); border: 1px solid rgba(0,255,157,0.25); }
+  .grade-none { color: var(--muted); font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; }
+
+  .final-grade-cell {
+    text-align: center;
+    min-width: 90px;
+    border-left: 2px solid var(--border);
+  }
+
+  .final-grade-badge {
+    display: inline-block;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 6px;
+    letter-spacing: 1px;
+    box-shadow: 0 0 12px rgba(0,0,0,0.3);
+  }
+
+  .streak-cell {
+    text-align: center;
+    min-width: 70px;
+  }
+
+  .streak-val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--gold);
+  }
+
+  /* Summary cards */
+  .summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    transition: border-color 0.2s;
+  }
+
+  .card:hover { border-color: rgba(0,229,255,0.3); }
+
+  .card-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    margin-bottom: 6px;
+  }
+
+  .card-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .card-value.green { color: var(--accent2); }
+  .card-value.gold { color: var(--gold); }
+  .card-value.warn { color: var(--warn); }
+
+  .card-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* Season info bar */
+  .season-info {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .season-info-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .season-info-label span { color: var(--text); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+
+  .error-msg {
+    text-align: center;
+    padding: 60px 20px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--danger);
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+  }
+
+  .no-data {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+  }
+
+  /* View tabs (Attendance / Word Difficulty) */
+  .view-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .view-tab {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    padding: 8px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .view-tab:hover { color: var(--text); border-color: rgba(0,229,255,0.3); }
+
+  .view-tab.active {
+    background: rgba(0,229,255,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,229,255,0.15);
+  }
+
+  /* Word difficulty */
+  .wd-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) { .wd-layout { grid-template-columns: 1fr; } }
+
+  .wd-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .wd-panel-title {
+    background: rgba(0,229,255,0.06);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 1.5px;
+  }
+
+  .wd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .wd-table th {
+    padding: 8px 14px;
+    text-align: left;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+    font-weight: 400;
+  }
+
+  .wd-table td {
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(26,58,69,0.4);
+    vertical-align: middle;
+  }
+
+  .wd-table tr:last-child td { border-bottom: none; }
+  .wd-table tr:hover td { background: rgba(0,229,255,0.02); }
+
+  .wd-rank {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    width: 28px;
+  }
+
+  .wd-word {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .wd-bar-cell { width: 120px; }
+
+  .wd-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .wd-bar-bg {
+    flex: 1;
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .wd-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--danger), var(--warn));
+    transition: width 0.4s ease;
+  }
+
+  .wd-count {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--warn);
+    min-width: 28px;
+    text-align: right;
+  }
+
+  .wd-students {
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .medal-1 { color: #ffd700; }
+  .medal-2 { color: #c0c0c0; }
+  .medal-3 { color: #cd7f32; }
+
+
+  /* Archive button */
+  .archive-btn {
+    background: rgba(255,107,53,0.1);
+    border: 1px solid var(--warn);
+    color: var(--warn);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    padding: 6px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .archive-btn:hover {
+    background: rgba(255,107,53,0.25);
+    box-shadow: 0 0 12px rgba(255,107,53,0.3);
+  }
+
+  /* Archive modal */
+  #archive-modal-backdrop {
+    position: fixed; top:0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.8);
+    display: none; justify-content: center; align-items: center;
+    z-index: 3000;
+  }
+  #archive-modal {
+    background: #0d1a1f;
+    border: 2px solid var(--warn);
+    border-radius: 10px;
+    padding: 28px 32px;
+    max-width: 420px;
+    width: 90%;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text);
+    text-align: center;
+  }
+  #archive-modal h3 {
+    color: var(--warn);
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+    letter-spacing: 2px;
+  }
+  #archive-modal p {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 20px;
+    line-height: 1.8;
+    letter-spacing: 0.5px;
+  }
+  #archive-modal .season-name-preview {
+    background: rgba(255,107,53,0.1);
+    border: 1px solid var(--warn);
+    border-radius: 6px;
+    padding: 10px;
+    color: var(--warn);
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+  .modal-btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .modal-confirm-btn {
+    background: var(--warn);
+    border: none;
+    color: #000;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    padding: 8px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    font-weight: bold;
+  }
+  .modal-confirm-btn:hover { background: #ff8c5a; }
+  .modal-cancel-btn {
+    background: transparent;
+    border: 1px solid var(--muted);
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    padding: 8px 20px;
+    border-radius: 5px;
+    cursor: pointer;
+    letter-spacing: 1px;
+  }
+  .modal-cancel-btn:hover { border-color: var(--text); color: var(--text); }
+  #archive-status {
+    margin-top: 14px;
+    font-size: 0.72rem;
+    min-height: 18px;
+    letter-spacing: 1px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  .top-bar-streak {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>⚔ TRIALS OF MASTERY</h1>
+    <p>TEACHER DASHBOARD — GRADE 10 English · HARRY CHICA ESPINOZA</p>
+  </div>
+  <div class="header-right">
+    <div class="period-selector" id="periodSelector"></div>
+    <button class="refresh-btn" onclick="loadData()">↺ REFRESH</button>
+<button class="refresh-btn" onclick="exportGradesToSheet()" style="background:rgba(0,255,157,0.1); border-color:var(--accent2); color:var(--accent2);">⬆ EXPORT GRADES</button>
+    <button class="archive-btn" onclick="openArchiveModal()">📦 ARCHIVE SEASON</button>
+  </div>
+</div>
+
+<div class="status-bar">
+  <div class="status-item">STUDENTS: <span>56</span></div>
+  <div class="status-item" id="statusToday">TODAY: <span>—</span></div>
+  <div class="status-item" id="statusSeason">CURRENT SEASON: <span>—</span></div>
+  <div class="status-item" id="statusPlayed">PLAYED TODAY: <span>—</span></div>
+  <div id="currentSeasonBadge"></div>
+</div>
+
+<div class="main-content">
+  <div id="app">
+    <div class="loading-screen">
+      <div class="loading-text">LOADING DATA...</div>
+      <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Archive Modal -->
+<div id="archive-modal-backdrop">
+  <div id="archive-modal">
+    <h3>⚠ ARCHIVE SEASON</h3>
+    <p>This will save all current data to a separate sheet and clear the Leaderboard for the new season.<br><br>Make sure you have already given out rewards before proceeding.</p>
+    <div class="season-name-preview" id="archive-season-name">—</div>
+    <div class="modal-btn-row">
+      <button class="modal-confirm-btn" onclick="confirmArchive()">ARCHIVE & RESET</button>
+      <button class="modal-cancel-btn" onclick="closeArchiveModal()">CANCEL</button>
+    </div>
+    <div id="archive-status"></div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIGURATION
+// ─────────────────────────────────────────────
+const SHEET_ID = '1ePFarPwa2XpNR0VbWu5Hco1q-i5lUhejz_b-ZNxOA2I';
+const API_URL = 'https://script.google.com/macros/s/AKfycbyramtXk47bzZ9EgLiXp9JkLhCSCI1P-8zL19loLszC5CthHszKYFmzIt-bOJgweZyH/exec';
+const GRADES_API_URL = 'https://script.google.com/macros/s/AKfycbwVc_JaZyCJnulJNCdVPvwBpq_o9EyHS-TRr30r8Z3kyG2yP80MxLJ9Ceor6S0ZcGbVBA/exec';
+
+const STUDENTS = [
+  "Samuel Acosta",
+  "Ruth Aguirre",
+  "Yorjana Aleman",
+  "Michel Anaya",
+  "Juan Betancur",
+  "Daniela Arevalo",
+  "Sara Berrocal",
+  "Catalina Bran",
+  "Sofia Cano",
+  "Samuel Castro",
+  "Linda Chica",
+  "Saray Cochero",
+  "Sofia Correa",
+  "Samuel Delgado",
+  "Isabella Escamilla",
+  "Juan Espinal",
+  "Samuel Garces",
+  "Yeniffer Garcia",
+  "Luis Garcia",
+  "Jhon Garcia",
+  "Esteban Gonzalez",
+  "Susana Losada",
+  "Nicol Mangonez",
+  "Angela Martinez",
+  "Juan Martinez",
+  "Mariana Mercado",
+  "Jose Monterroza",
+  "Sara Montiel",
+  "Paulina Nuñez",
+  "Avril Oviedo",
+  "Dulce Oviedo",
+  "Ximena Padilla",
+  "Andres Palencia",
+  "Julian Peñate",
+  "Gustavo Pereira",
+  "Leidys Perez",
+  "Ana Perez",
+  "Alice Ramos",
+"Alejandro Rivera",
+  "Abraham Rodriguez",
+  "Jhon Rojas",
+  "Johan Salgado",
+  "Sofia Sanchez",
+  "Linda Santana",
+  "Nathalia Santos",
+  "Maria Torregrosa",
+  "Darcy Urrutia",
+  "Anna Viana"
+];
+// ─────────────────────────────────────────────
+// CALENDAR STRUCTURE
+// ─────────────────────────────────────────────
+// d(y,m,d) helper — month is 1-based
+function d(y,m,dy){ return new Date(y,m-1,dy); }
+
+const PERIODS = [
+  {
+    label: 'Period 1',
+    seasons: [
+      { label: 'Season 1', start: d(2026,2,23), end: d(2026,3,6) },
+      { label: 'Season 2', start: d(2026,3,9), end: d(2026,3,20) },
+      { label: 'Season 3', start: d(2026,3,23), end: d(2026,3,27), shortSeason: true },
+    ]
+  },
+  {
+    label: 'Period 2',
+    seasons: [
+      { label: 'Season 1', start: d(2026,4,6),  end: d(2026,4,17) },
+      { label: 'Season 2', start: d(2026,4,20), end: d(2026,5,1)  },
+      { label: 'Season 3', start: d(2026,5,4),  end: d(2026,5,15) },
+      { label: 'Season 4', start: d(2026,5,18), end: d(2026,5,29) },
+      { label: 'Season 5', start: d(2026,6,1),  end: d(2026,6,12) },
+    ]
+  },
+  {
+    label: 'Period 3',
+    seasons: [
+      { label: 'Season 1', start: d(2026,7,6),  end: d(2026,7,17) },
+      { label: 'Season 2', start: d(2026,7,20), end: d(2026,7,31) },
+      { label: 'Season 3', start: d(2026,8,3),  end: d(2026,8,14) },
+      { label: 'Season 4', start: d(2026,8,17), end: d(2026,8,28) },
+      { label: 'Season 5', start: d(2026,8,31), end: d(2026,9,11) },
+    ]
+  },
+  {
+    label: 'Period 4',
+    seasons: [
+      { label: 'Season 1', start: d(2026,9,14),  end: d(2026,9,25) },
+      { label: 'Season 2', start: d(2026,9,28),  end: d(2026,10,2), shortSeason: true },
+      { label: 'Season 3', start: d(2026,10,12), end: d(2026,10,23) },
+      { label: 'Season 4', start: d(2026,10,26), end: d(2026,11,6) },
+      { label: 'Season 5', start: d(2026,11,9),  end: d(2026,11,20) },
+    ]
+  }
+];
+
+function getSessionDates(season) {
+  const dates = [];
+  const cur = new Date(season.start);
+  while (cur <= season.end) {
+    const dow = cur.getDay();
+    if (dow === 1 || dow === 3 || dow === 5) {
+      dates.push(new Date(cur));
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+  return dates;
+}
+
+function fmtDate(dt) {
+  return dt.toLocaleDateString('en-GB', { day:'2-digit', month:'2-digit' });
+}
+
+function fmtDayName(dt) {
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()];
+}
+
+function isSameDay(a, b) {
+  return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
+}
+
+function dateKey(dt) {
+  return dt.toISOString().slice(0,10);
+}
+
+function parseRecordDate(str) {
+  if (!str) return null;
+  // format: yyyy-MM-dd HH:mm:ss
+  const dt = new Date(str.replace(' ','T'));
+  return isNaN(dt.getTime()) ? null : dt;
+}
+
+// ─────────────────────────────────────────────
+// GRADING
+// ─────────────────────────────────────────────
+function computeGrade(studentRecords, sessionDates) {
+  const totalSessions = sessionDates.length;
+  const today = new Date();
+
+  // Sessions that have already passed (including today)
+  const passedSessions = sessionDates.filter(sd => sd <= today);
+  if (passedSessions.length === 0) return null;
+
+  // Count how many sessions the student actually played
+  let sessionsPlayed = 0;
+  sessionDates.forEach(sd => {
+    if (sd > today) return;
+    const dayRecords = studentRecords.filter(r => {
+      const rd = parseRecordDate(r.date);
+      return rd && isSameDay(rd, sd);
+    });
+    if (dayRecords.length > 0) sessionsPlayed++;
+  });
+
+  // Grade based purely on frequency
+  // Short seasons (3 sessions total)
+  if (totalSessions <= 3) {
+    if (sessionsPlayed === 3) return 5.0;
+    if (sessionsPlayed === 2) return 3.5;
+    if (sessionsPlayed === 1) return 2.0;
+    return 1.0;
+  }
+
+  // Normal seasons (6 sessions total)
+  if (sessionsPlayed === 6) return 5.0;
+  if (sessionsPlayed === 5) return 4.5;
+  if (sessionsPlayed === 4) return 4.0;
+  if (sessionsPlayed === 3) return 3.0;
+  if (sessionsPlayed === 2) return 2.0;
+  if (sessionsPlayed === 1) return 1.5;
+  return 1.0;
+}
+
+function gradeClass(g) {
+  if (g === null) return 'grade-none';
+  if (g < 3.0) return 'grade-low';
+  if (g < 4.0) return 'grade-basic';
+  if (g < 4.6) return 'grade-high';
+  return 'grade-superior';
+}
+
+function gradeLabel(g) {
+  if (g === null) return '—';
+  return g.toFixed(1);
+}
+
+function finalGrade(grades) {
+  const valid = grades.filter(g => g !== null);
+  if (!valid.length) return null;
+  return Math.round((valid.reduce((a,b)=>a+b,0)/valid.length)*10)/10;
+}
+
+
+// ─────────────────────────────────────────────
+// ARCHIVE HELPERS
+// ─────────────────────────────────────────────
+// Cache for archived season records: { 'P1_S1': [...records] }
+let archiveCache = {};
+
+function getSeasonArchiveLabel(periodIdx, seasonIdx) {
+  return 'P' + (periodIdx+1) + '_S' + (seasonIdx+1);
+}
+
+function getRecordsForSeason(periodIdx, seasonIdx) {
+  const season = PERIODS[periodIdx].seasons[seasonIdx];
+  const label = getSeasonArchiveLabel(periodIdx, seasonIdx);
+  const today = new Date();
+  const seasonEnd = new Date(season.end.getTime() + 86400000);
+
+  // If season is current or future, use live allRecords filtered by date
+  if (today <= season.end) {
+    return allRecords.filter(r => {
+      const rd = parseRecordDate(r.date);
+      return rd && rd >= season.start && rd <= seasonEnd;
+    });
+  }
+
+  // Past season: prefer archive cache (already loaded by loadAllPastArchives)
+  if (archiveCache[label] && archiveCache[label].length > 0) {
+    return archiveCache[label];
+  }
+
+  // Fallback: try live records in case season ended but not archived yet
+  const fromLive = allRecords.filter(r => {
+    const rd = parseRecordDate(r.date);
+    return rd && rd >= season.start && rd <= seasonEnd;
+  });
+  return fromLive;
+}
+
+function loadArchiveIfNeeded(periodIdx, seasonIdx, callback) {
+  const label = getSeasonArchiveLabel(periodIdx, seasonIdx);
+  if (archiveCache[label]) { callback(archiveCache[label]); return; }
+
+  const old = document.getElementById('_jsonp_archive_' + label);
+  if (old) old.remove();
+
+  window['_archiveCallback_' + label] = function(data) {
+    archiveCache[label] = Array.isArray(data) ? data : [];
+    callback(archiveCache[label]);
+  };
+
+  const script = document.createElement('script');
+  script.id = '_jsonp_archive_' + label;
+  script.src = API_URL + '?action=readArchive&seasonLabel=' + encodeURIComponent(label) + '&callback=_archiveCallback_' + label + '&t=' + Date.now();
+  document.body.appendChild(script);
+}
+
+// ─────────────────────────────────────────────
+// ARCHIVE MODAL
+// ─────────────────────────────────────────────
+function openArchiveModal() {
+  const period = PERIODS[currentPeriodIdx];
+  const season = period.seasons[currentSeasonIdx];
+  const label = getSeasonArchiveLabel(currentPeriodIdx, currentSeasonIdx);
+  document.getElementById('archive-season-name').textContent = period.label + ' — ' + season.label + '  (' + label + ')';
+  document.getElementById('archive-status').textContent = '';
+  document.getElementById('archive-status').style.color = '';
+  document.getElementById('archive-modal-backdrop').style.display = 'flex';
+}
+
+function closeArchiveModal() {
+  document.getElementById('archive-modal-backdrop').style.display = 'none';
+}
+
+function confirmArchive() {
+  const label = getSeasonArchiveLabel(currentPeriodIdx, currentSeasonIdx);
+  const statusEl = document.getElementById('archive-status');
+  statusEl.textContent = 'Archiving...';
+  statusEl.style.color = 'var(--accent)';
+
+  const old = document.getElementById('_jsonp_archive_action');
+  if (old) old.remove();
+
+  window._archiveActionCallback = function(result) {
+    if (result.status === 'success') {
+      statusEl.textContent = '✓ Archived successfully! Refreshing data...';
+      statusEl.style.color = 'var(--accent2)';
+      archiveCache[label] = null; // clear cache so it reloads
+      setTimeout(() => {
+        closeArchiveModal();
+        allRecords = [];
+        loadData();
+      }, 2000);
+    } else if (result.status === 'already_exists') {
+      statusEl.textContent = '⚠ Already archived: ' + label;
+      statusEl.style.color = 'var(--warn)';
+    } else if (result.status === 'empty') {
+      statusEl.textContent = '⚠ No data to archive yet.';
+      statusEl.style.color = 'var(--warn)';
+    } else {
+      statusEl.textContent = '✗ Error: ' + (result.error || result.message || 'Unknown error');
+      statusEl.style.color = 'var(--danger)';
+    }
+  };
+
+  const script = document.createElement('script');
+  script.id = '_jsonp_archive_action';
+  script.src = API_URL + '?action=archive&seasonLabel=' + encodeURIComponent(label) + '&callback=_archiveActionCallback&t=' + Date.now();
+  document.body.appendChild(script);
+}
+
+// Close modal clicking outside
+document.addEventListener('click', function(e) {
+  if (e.target.id === 'archive-modal-backdrop') closeArchiveModal();
+});
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let allRecords = [];
+let currentPeriodIdx = 0;
+let currentSeasonIdx = 0;
+let currentView = 'attendance'; // 'attendance' | 'words'
+
+// ─────────────────────────────────────────────
+// FIND CURRENT PERIOD/SEASON
+// ─────────────────────────────────────────────
+function detectCurrentSeason() {
+  const today = new Date();
+  for (let pi = 0; pi < PERIODS.length; pi++) {
+    for (let si = 0; si < PERIODS[pi].seasons.length; si++) {
+      const s = PERIODS[pi].seasons[si];
+      if (today >= s.start && today <= s.end) {
+        return { pi, si };
+      }
+    }
+  }
+  // Default to first
+  return { pi: 0, si: 0 };
+}
+
+// ─────────────────────────────────────────────
+// DATA LOADING
+// ─────────────────────────────────────────────
+function loadData() {
+  document.getElementById('app').innerHTML = `
+    <div class="loading-screen">
+      <div class="loading-text">SYNCING DATA...</div>
+      <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+    </div>`;
+
+  const old = document.getElementById('_jsonp_dash');
+  if (old) old.remove();
+
+  window._dashCallback = function(data) {
+    if (!Array.isArray(data)) {
+      document.getElementById('app').innerHTML = '<div class="error-msg">⚠ ERROR LOADING DATA — CHECK CONNECTION</div>';
+      return;
+    }
+    allRecords = data;
+    // After loading live data, load all past season archives then render
+    loadAllPastArchives(render);
+  };
+
+  const script = document.createElement('script');
+  script.id = '_jsonp_dash';
+  script.src = `${API_URL}?callback=_dashCallback&t=${Date.now()}`;
+  script.onerror = () => {
+    document.getElementById('app').innerHTML = '<div class="error-msg">⚠ COULD NOT REACH GOOGLE SHEET</div>';
+  };
+  document.body.appendChild(script);
+
+  setTimeout(() => {
+    if (document.getElementById('app').innerHTML.includes('SYNCING')) {
+      document.getElementById('app').innerHTML = '<div class="error-msg">⚠ TIMEOUT — TRY REFRESHING</div>';
+    }
+  }, 10000);
+}
+
+// Load all past season archives sequentially, then call callback
+function loadAllPastArchives(callback) {
+  const today = new Date();
+  const toLoad = [];
+
+  // Collect all seasons that have already ended
+  PERIODS.forEach((period, pi) => {
+    period.seasons.forEach((season, si) => {
+      if (season.end < today) {
+        const label = getSeasonArchiveLabel(pi, si);
+        if (!archiveCache[label]) {
+          toLoad.push({ pi, si, label });
+        }
+      }
+    });
+  });
+
+  if (toLoad.length === 0) {
+    callback();
+    return;
+  }
+
+  // Update loading text to show we're loading archives
+  const loadingEl = document.querySelector('.loading-text');
+  if (loadingEl) loadingEl.textContent = 'LOADING ARCHIVED SEASONS...';
+
+  let loaded = 0;
+
+  toLoad.forEach(({ pi, si, label }) => {
+    loadArchiveIfNeeded(pi, si, function(records) {
+      archiveCache[label] = records;
+      loaded++;
+      if (loaded === toLoad.length) {
+        callback();
+      }
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+function render() {
+  const today = new Date();
+  const todayStr = today.toLocaleDateString('en-GB', { weekday:'long', day:'2-digit', month:'2-digit', year:'numeric' });
+
+  // Status bar
+  document.getElementById('statusToday').innerHTML = `TODAY: <span>${todayStr.toUpperCase()}</span>`;
+
+  const cur = detectCurrentSeason();
+  const curSeason = PERIODS[cur.pi].seasons[cur.si];
+  document.getElementById('statusSeason').innerHTML =
+    `CURRENT SEASON: <span>${PERIODS[cur.pi].label} — ${curSeason.label}</span>`;
+
+  // Count who played today
+  const playedToday = new Set(
+    allRecords.filter(r => {
+      const rd = parseRecordDate(r.date);
+      return rd && isSameDay(rd, today);
+    }).map(r => r.name)
+  ).size;
+  document.getElementById('statusPlayed').innerHTML = `PLAYED TODAY: <span>${playedToday} / ${STUDENTS.length}</span>`;
+
+  // Check if today is L/M/V
+  const dow = today.getDay();
+  if (dow === 1 || dow === 3 || dow === 5) {
+    document.getElementById('currentSeasonBadge').innerHTML =
+      `<span class="current-season-badge">● SESSION DAY</span>`;
+  }
+
+  // Build period selector
+  const ps = document.getElementById('periodSelector');
+  ps.innerHTML = '';
+  PERIODS.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'period-btn' + (i === currentPeriodIdx ? ' active' : '');
+    btn.textContent = `P${i+1}`;
+    btn.onclick = () => { currentPeriodIdx = i; currentSeasonIdx = 0; render(); };
+    ps.appendChild(btn);
+  });
+
+  // Build main content
+  const period = PERIODS[currentPeriodIdx];
+  const seasons = period.seasons;
+
+  // Pre-compute all grades per student per season
+  const gradeMatrix = STUDENTS.map(name => {
+    return seasons.map((season, si) => {
+      const sessionDates = getSessionDates(season);
+      const seasonRecs = getRecordsForSeason(currentPeriodIdx, si).filter(r =>
+        r.name && r.name.toLowerCase().trim() === name.toLowerCase().trim()
+      );
+      return computeGrade(seasonRecs, sessionDates);
+    });
+  });
+
+  // Summary cards for current season
+  const season = seasons[currentSeasonIdx];
+  const sessionDates = getSessionDates(season);
+  const passedSessions = sessionDates.filter(s => s <= today && s >= season.start);
+
+  let played100 = 0, playedSome = 0, playedNone = 0;
+  let bestStreak = 0; let bestStreakName = '';
+  STUDENTS.forEach((name, ni) => {
+    const studentRecs = allRecords.filter(r =>
+      r.name && r.name.toLowerCase().trim() === name.toLowerCase().trim()
+    );
+   // Use getRecordsForSeason so archived seasons also show per-session scores
+    const seasonRecs = getRecordsForSeason(currentPeriodIdx, currentSeasonIdx).filter(r =>
+      r.name && r.name.toLowerCase().trim() === name.toLowerCase().trim()
+    );
+    const daysPlayed = passedSessions.filter(sd =>
+      seasonRecs.some(r => { const rd = parseRecordDate(r.date); return rd && isSameDay(rd, sd); })
+    ).length;
+    if (daysPlayed === passedSessions.length && passedSessions.length > 0) played100++;
+    else if (daysPlayed > 0) playedSome++;
+    else playedNone++;
+
+    const maxSk = Math.max(0, ...studentRecs.map(r => r.streak || 0));
+    if (maxSk > bestStreak) { bestStreak = maxSk; bestStreakName = name; }
+  });
+
+  // Season tab section
+  let tabsHTML = '<div class="season-tabs">';
+  seasons.forEach((s, i) => {
+    const isFuture = today < s.start;
+    const isActive = i === currentSeasonIdx;
+    const datesStr = `${fmtDate(s.start)} → ${fmtDate(s.end)}`;
+    tabsHTML += `<button class="season-tab${isActive?' active':''}${isFuture?' future':''}"
+      onclick="currentSeasonIdx=${i};render()">
+      ${s.label}
+      <span class="season-dates">${datesStr}</span>
+    </button>`;
+  });
+  tabsHTML += '</div>';
+
+  // Summary
+  const summaryHTML = `
+    <div class="summary-cards">
+      <div class="card">
+        <div class="card-label">FULL ATTENDANCE</div>
+        <div class="card-value green">${played100}</div>
+        <div class="card-sub">students — all passed sessions</div>
+      </div>
+      <div class="card">
+        <div class="card-label">PARTIAL</div>
+        <div class="card-value warn">${playedSome}</div>
+        <div class="card-sub">played at least once</div>
+      </div>
+      <div class="card">
+        <div class="card-label">NOT PLAYED</div>
+        <div class="card-value" style="color:var(--danger)">${playedNone}</div>
+        <div class="card-sub">zero sessions this season</div>
+      </div>
+      <div class="card">
+        <div class="card-label">BEST STREAK</div>
+        <div class="card-value gold">🔥 ${bestStreak}</div>
+        <div class="card-sub">${bestStreakName || '—'}</div>
+      </div>
+      <div class="card">
+        <div class="card-label">SESSIONS PASSED</div>
+        <div class="card-value">${passedSessions.length}<span style="font-size:0.7rem;color:var(--muted)"> / ${sessionDates.length}</span></div>
+        <div class="card-sub">of ${sessionDates.length} total this season</div>
+      </div>
+    </div>`;
+
+  // Season info
+  const seasonInfoHTML = `
+    <div class="season-info">
+      <div class="season-info-label">SEASON DATES: <span>${fmtDate(season.start)} → ${fmtDate(season.end)}</span></div>
+      <div class="season-info-label">SESSIONS: <span>${sessionDates.map(d=>fmtDayName(d)+' '+fmtDate(d)).join(' · ')}</span></div>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div> Played</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#2a3a45"></div> Not played</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--low)"></div> Low 1.0–2.9</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--basic)"></div> Basic 3.0–3.9</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--high)"></div> High 4.0–4.5</div>
+      <div class="legend-item"><div class="legend-dot" style="background:var(--superior)"></div> Superior 4.6–5.0</div>
+    </div>`;
+
+  // Table
+  let tableHTML = `
+    <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>STUDENT</th>`;
+
+  sessionDates.forEach(sd => {
+    const isToday = isSameDay(sd, today);
+    const isFuture = sd > today;
+    tableHTML += `<th class="session-header${isToday?' today-col':''}">
+      ${fmtDayName(sd)}<br>${fmtDate(sd)}${isToday?' ●':''}
+    </th>`;
+  });
+
+  // Season grade columns
+  seasons.forEach((s,i) => {
+    tableHTML += `<th class="session-header" style="border-left:1px solid var(--border); color:${i===currentSeasonIdx?'var(--accent)':'var(--muted)'}">
+      ${s.label}<br>GRADE
+    </th>`;
+  });
+
+  tableHTML += `<th class="session-header" style="border-left:2px solid var(--border); color:var(--gold)">BEST<br>STREAK</th>`;
+  tableHTML += `<th class="session-header" style="border-left:2px solid var(--border); color:var(--gold)">FINAL<br>GRADE</th>`;
+  tableHTML += `</tr></thead><tbody>`;
+
+  STUDENTS.forEach((name, ni) => {
+    const studentRecs = allRecords.filter(r =>
+      r.name && r.name.toLowerCase().trim() === name.toLowerCase().trim()
+    );
+    const seasonRecs = getRecordsForSeason(currentPeriodIdx, currentSeasonIdx).filter(r =>
+  r.name && r.name.toLowerCase().trim() === name.toLowerCase().trim()
+);
+
+    tableHTML += `<tr>
+      <td class="student-num">${String(ni+1).padStart(2,'0')}</td>
+      <td class="student-name">${name}</td>`;
+
+    // Session cells
+    sessionDates.forEach(sd => {
+      const isFuture = sd > today;
+      if (isFuture) {
+        tableHTML += `<td class="session-cell"><span class="future-session">···</span></td>`;
+      } else {
+        const dayRecs = seasonRecs.filter(r => {
+          const rd = parseRecordDate(r.date);
+          return rd && isSameDay(rd, sd);
+        });
+        if (dayRecs.length > 0) {
+          const best = Math.max(...dayRecs.map(r => r.score));
+          tableHTML += `<td class="session-cell"><div class="played"><span class="check">✓</span><span class="pts">${best}pts</span></div></td>`;
+        } else {
+          tableHTML += `<td class="session-cell"><span class="not-played">✗</span></td>`;
+        }
+      }
+    });
+
+    // Grade per season
+    const studentGrades = gradeMatrix[ni];
+    seasons.forEach((s, si) => {
+      const g = studentGrades[si];
+      const gc = gradeClass(g);
+      const isCurrent = si === currentSeasonIdx;
+      tableHTML += `<td class="grade-cell" style="border-left:1px solid var(--border)${isCurrent?';background:rgba(0,229,255,0.03)':''}">`;
+      if (g === null) {
+        tableHTML += `<span class="grade-none">—</span>`;
+      } else {
+        tableHTML += `<span class="grade-badge ${gc}">${gradeLabel(g)}</span>`;
+      }
+      tableHTML += `</td>`;
+    });
+
+    // Best streak
+    const maxStreak = Math.max(0, ...studentRecs.map(r => r.streak || 0));
+    tableHTML += `<td class="streak-cell" style="border-left:2px solid var(--border)">
+      <span class="streak-val">${maxStreak > 0 ? '🔥'+maxStreak : '—'}</span>
+    </td>`;
+
+    // Final grade
+    const fg = finalGrade(studentGrades);
+    const fgc = gradeClass(fg);
+    tableHTML += `<td class="final-grade-cell">`;
+    if (fg === null) {
+      tableHTML += `<span class="grade-none">—</span>`;
+    } else {
+      tableHTML += `<span class="final-grade-badge ${fgc}">${gradeLabel(fg)}</span>`;
+    }
+    tableHTML += `</td></tr>`;
+  });
+
+  tableHTML += `</tbody></table></div>`;
+
+  // View tabs
+  const viewTabsHTML = `
+    <div class="view-tabs">
+      <button class="view-tab${currentView==='attendance'?' active':''}" onclick="currentView='attendance';render()">📋 ATTENDANCE & GRADES</button>
+      <button class="view-tab${currentView==='words'?' active':''}" onclick="currentView='words';renderWordDifficulty()">⚠ WORD DIFFICULTY</button>
+    </div>`;
+
+  if (currentView === 'attendance') {
+    document.getElementById('app').innerHTML = viewTabsHTML + tabsHTML + summaryHTML + seasonInfoHTML + tableHTML;
+  } else {
+    document.getElementById('app').innerHTML = viewTabsHTML;
+    renderWordDifficulty();
+  }
+}
+
+// ─────────────────────────────────────────────
+// WORD DIFFICULTY VIEW
+// ─────────────────────────────────────────────
+function renderWordDifficulty() {
+  const today = new Date();
+  const period = PERIODS[currentPeriodIdx];
+  const season = period.seasons[currentSeasonIdx];
+
+  const seasonRecords = allRecords.filter(r => {
+    const rd = parseRecordDate(r.date);
+    return rd && rd >= season.start && rd <= new Date(season.end.getTime() + 86400000);
+  });
+
+  const totalFails = {};
+  const studentsFailed = {};
+
+  seasonRecords.forEach(r => {
+    let fails = {};
+    try {
+      if (r.wordFails && r.wordFails !== '{}' && r.wordFails !== '') {
+        fails = typeof r.wordFails === 'string' ? JSON.parse(r.wordFails) : r.wordFails;
+      }
+    } catch(e) { return; }
+
+    const studentName = (r.name || '').trim();
+    Object.entries(fails).forEach(([word, count]) => {
+      const n = Number(count) || 0;
+      if (n === 0) return;
+      if (!totalFails[word]) { totalFails[word] = 0; studentsFailed[word] = new Set(); }
+      totalFails[word] += n;
+      studentsFailed[word].add(studentName);
+    });
+  });
+
+  const wordEntries = Object.entries(totalFails)
+    .map(([word, count]) => ({ word, count, students: studentsFailed[word].size, studentList: [...studentsFailed[word]] }))
+    .sort((a, b) => b.count - a.count);
+
+  const viewTabsHTML = `
+    <div class="view-tabs">
+      <button class="view-tab" onclick="currentView='attendance';render()">📋 ATTENDANCE & GRADES</button>
+      <button class="view-tab active">⚠ WORD DIFFICULTY</button>
+    </div>`;
+
+  if (wordEntries.length === 0) {
+    document.getElementById('app').innerHTML = viewTabsHTML + `<div class="no-data">NO WORD FAIL DATA FOR THIS SEASON YET</div>`;
+    return;
+  }
+
+  const maxCount = wordEntries[0].count;
+
+  let tabsHTML = '<div class="season-tabs">';
+  period.seasons.forEach((s, i) => {
+    const isFuture = today < s.start;
+    const isActive = i === currentSeasonIdx;
+    const datesStr = fmtDate(s.start) + ' → ' + fmtDate(s.end);
+    tabsHTML += `<button class="season-tab${isActive?' active':''}${isFuture?' future':''}" onclick="currentSeasonIdx=${i};renderWordDifficulty()">${s.label}<span class="season-dates">${datesStr}</span></button>`;
+  });
+  tabsHTML += '</div>';
+
+  const affectsHalf = wordEntries.filter(w => w.students >= Math.ceil(STUDENTS.length / 2)).length;
+  const summaryHTML = `
+    <div class="summary-cards" style="margin-bottom:20px;">
+      <div class="card"><div class="card-label">WORDS WITH FAILS</div><div class="card-value warn">${wordEntries.length}</div><div class="card-sub">this season</div></div>
+      <div class="card"><div class="card-label">HARDEST WORD</div><div class="card-value" style="color:var(--danger);font-size:1rem;">${wordEntries[0].word}</div><div class="card-sub">${wordEntries[0].count} total fails · ${wordEntries[0].students} students</div></div>
+      <div class="card"><div class="card-label">AFFECTS 50%+</div><div class="card-value" style="color:var(--warn)">${affectsHalf}</div><div class="card-sub">words failed by half the class</div></div>
+    </div>`;
+
+  let rankingHTML = `<div class="wd-panel"><div class="wd-panel-title">🏆 RANKING — TOTAL FAILS PER WORD</div><table class="wd-table"><thead><tr><th>#</th><th>WORD</th><th>TOTAL FAILS</th><th></th></tr></thead><tbody>`;
+  wordEntries.forEach((w, i) => {
+    const pct = Math.round((w.count / maxCount) * 100);
+    const medal = i===0?'<span class="medal-1">🥇</span>':i===1?'<span class="medal-2">🥈</span>':i===2?'<span class="medal-3">🥉</span>':String(i+1);
+    rankingHTML += `<tr><td class="wd-rank">${medal}</td><td class="wd-word">${w.word}</td><td class="wd-bar-cell"><div class="wd-bar-wrap"><div class="wd-bar-bg"><div class="wd-bar-fill" style="width:${pct}%"></div></div><span class="wd-count">${w.count}</span></div></td><td class="wd-students">${w.students} student${w.students!==1?'s':''}</td></tr>`;
+  });
+  rankingHTML += `</tbody></table></div>`;
+
+  let studentsHTML = `<div class="wd-panel"><div class="wd-panel-title">👥 STUDENTS AFFECTED PER WORD</div><table class="wd-table"><thead><tr><th>WORD</th><th>STUDENTS</th><th>WHO</th></tr></thead><tbody>`;
+  wordEntries.forEach(w => {
+    const pct = Math.round((w.students / STUDENTS.length) * 100);
+    const barColor = pct >= 50 ? 'var(--danger)' : pct >= 25 ? 'var(--warn)' : 'var(--accent2)';
+    studentsHTML += `<tr><td class="wd-word">${w.word}</td><td class="wd-bar-cell"><div class="wd-bar-wrap"><div class="wd-bar-bg"><div class="wd-bar-fill" style="width:${pct}%;background:${barColor}"></div></div><span class="wd-count" style="color:${barColor}">${w.students}</span></div></td><td class="wd-students" style="font-size:0.68rem;color:var(--muted);max-width:200px;white-space:normal;line-height:1.6">${w.studentList.slice(0,5).join(', ')}${w.studentList.length>5?' <span style="color:var(--accent)">+'+(w.studentList.length-5)+' more</span>':''}</td></tr>`;
+  });
+  studentsHTML += `</tbody></table></div>`;
+
+  document.getElementById('app').innerHTML = viewTabsHTML + tabsHTML + summaryHTML + `<div class="wd-layout">${rankingHTML}${studentsHTML}</div>`;
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// EXPORT GRADES TO GOOGLE SHEET
+// ─────────────────────────────────────────────
+function exportGradesToSheet() {
+  if (!confirm('This will overwrite names and Trials grades in the Google Sheet for all 4 periods. Continue?')) return;
+
+  // Build a flat list of all requests to send
+  const requests = [];
+
+  STUDENTS.forEach((name, studentIndex) => {
+    const rowIndex = studentIndex + 2; // Row 1 is the header, students start at row 2
+
+    for (let pi = 0; pi < PERIODS.length; pi++) {
+      const period = PERIODS[pi];
+
+      // Compute final grade for this student in this period
+      const grades = period.seasons.map((season, si) => {
+        const sessionDates = getSessionDates(season);
+        const seasonRecs = getRecordsForSeason(pi, si).filter(r =>
+          r.name && r.name.toLowerCase().trim() === name.toLowerCase().trim()
+        );
+        return computeGrade(seasonRecs, sessionDates);
+      });
+
+      const fg = finalGrade(grades);
+
+      requests.push({
+        name: name,
+        period: pi + 1,
+        grade: fg,
+        row: rowIndex
+      });
+    }
+  });
+
+  // Send all requests and track completion
+  let completed = 0;
+  let errors = 0;
+  const total = requests.length;
+
+  requests.forEach(req => {
+    const encodedName = encodeURIComponent(req.name);
+    const gradeParam = req.grade === null ? 'null' : req.grade;
+    const cbName = '_exportCb_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+    const url = GRADES_API_URL
+      + '?action=updateGrade'
+      + '&period=' + req.period
+      + '&name=' + encodedName
+      + '&grade=' + gradeParam
+      + '&row=' + req.row
+      + '&callback=' + cbName;
+
+    window[cbName] = function(response) {
+      if (response && response.status === 'success') {
+        completed++;
+      } else {
+        errors++;
+        console.error('Export error:', req.name, 'Period', req.period, response);
+      }
+      delete window[cbName];
+      if (completed + errors === total) {
+        showExportResult(completed, errors, total);
+      }
+    };
+
+    const script = document.createElement('script');
+    script.src = url;
+    document.body.appendChild(script);
+  });
+}
+
+function showExportResult(completed, errors, total) {
+  if (errors === 0) {
+    alert('✅ Export complete! ' + completed + ' entries sent to Google Sheet.');
+  } else {
+    alert('⚠ Export finished with ' + errors + ' errors out of ' + total + ' entries. Check browser console for details.');
+  }
+}
+
+
+window.addEventListener('DOMContentLoaded', () => {
+  const cur = detectCurrentSeason();
+  currentPeriodIdx = cur.pi;
+  currentSeasonIdx = cur.si;
+  loadData();
+});
+</script>
+</body>
+</html>
